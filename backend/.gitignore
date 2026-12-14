@@ -1,0 +1,13 @@
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Maven / Java
+backend/target/
+**/target/
+
+# OS & logs
+.DS_Store
+*.log
