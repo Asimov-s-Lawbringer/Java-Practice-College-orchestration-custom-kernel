@@ -1,0 +1,29 @@
+<style>
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--spacing-s)}
+.c{background:var(--background-color-secondary);border:1px solid var(--border-color-default);border-radius:6px;padding:var(--spacing-m)}
+.c b{font-size:22px;display:block}
+.r{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:12px}
+.r span.l{width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:14px;border-radius:3px;min-width:2px;transition:width .3s}
+.r:hover{background:var(--background-color-secondary)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--spacing-m);margin-top:var(--spacing-m)}
+.cap{color:var(--content-color-secondary);font-size:12px}
+</style>
+<div class="g">
+<div class="c"><span class="cap">Status</span><b>PARTIAL</b></div>
+<div class="c"><span class="cap">Lessons scheduled</span><b>3,814</b></div>
+<div class="c"><span class="cap">Errors</span><b style="color:#d55e00">58</b></div>
+<div class="c"><span class="cap">Warnings</span><b style="color:#e69f00">62</b></div>
+<div class="c"><span class="cap">Info</span><b style="color:#0072b2">12</b></div>
+</div>
+<div class="cols">
+<div><h3>Issues by code (132)</h3><div id="codes"></div></div>
+<div><h3>Lessons by day</h3><div id="days"></div><h3>Lessons by slot</h3><div id="slots"></div></div>
+</div>
+<p class="cap">Source: POST /api/schedule/generate, 200 OK. 16 weeks, ~238 lessons/week. 736 lessons have no teacher assigned. Hover bars for values.</p>
+<script>
+function draw(id,data,color){var m=Math.max.apply(null,data.map(function(d){return d[1]}));var h='';data.forEach(function(d){h+='<div class="r" title="'+d[0]+': '+d[1]+'"><span class="l">'+d[0]+'</span><div class="bar" style="width:'+(d[1]/m*60)+'%;background:'+color+'"></div><span>'+d[1]+'</span></div>'});document.getElementById(id).innerHTML=h}
+draw('codes',[['LESSON_UNPLACED',56],['TEACHER_NOT_ASSIGNED',27],['CAPACITY_EXCEEDED',16],['WINDOW_GROUP',9],['SUBGROUP_SIZE_ESTIMATED',8],['WINDOW_TEACHER',7],['AVAILABILITY_WILDCARD',3],['TEACHER_OVERLOAD',2],['TEACHER_UNKNOWN',1],['GROUP_NOT_FOUND',1],['SOFT_RULE_VIOLATED',1],['GROUP_ALIAS',1]],'#d55e00');
+draw('days',[['Monday',998],['Tuesday',797],['Wednesday',807],['Thursday',700],['Friday',512]],'#0072b2');
+draw('slots',[['Slot 1',684],['Slot 2',810],['Slot 3',799],['Slot 4',649],['Slot 5',477],['Slot 6',395]],'#009e73');
+</script>
