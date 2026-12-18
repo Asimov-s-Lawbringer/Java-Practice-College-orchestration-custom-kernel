@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Генератор расписания колледжа</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="container page-header">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+        <path d="M3 10h18M8 3v4M16 3v4M8 14h2M12 14h2M16 14h.01M8 17.5h2M12 17.5h2"></path>
+      </svg>
+    </div>
+    <div>
+      <h1>Генератор расписания колледжа</h1>
+      <p>Загрузите Excel-файл с данными — получите расписание на семестр</p>
+    </div>
+  </div>
+  <span class="header-badge" title="Фронтенд работает по контракту API v2">API v2</span>
+</header>
+
+<main class="container">
+
+  <!-- ======================= БЛОК ЗАГРУЗКИ ======================= -->
+  <section class="card" aria-labelledby="uploadTitle">
+    <h2 id="uploadTitle" class="sr-only" hidden>Загрузка файла</h2>
+
+    <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Выбрать или перетащить xlsx-файл">
+      <div class="dropzone-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4M7 9l5-5 5 5"></path>
+          <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path>
+        </svg>
+      </div>
+      <div class="dropzone-title">Перетащите файл сюда или <span class="accent">нажмите, чтобы выбрать</span></div>
+      <div class="dropzone-hint">Поддерживается только .xlsx (книга Excel с вкладками по шаблону)</div>
+      <div class="file-chip" id="fileChip" hidden>
+        <span class="file-chip-name" id="fileName"></span>
+        <span class="file-chip-meta" id="fileMeta"></span>
+      </div>
+      <input type="file" id="fileInput" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+    </div>
+
+    <div class="upload-controls">
+      <div class="server-field" id="serverField">
+        <label class="field-label" for="apiBase">Адрес сервера</label>
+        <input class="text-input" type="url" id="apiBase" value="http://localhost:8080" spellcheck="false" autocomplete="off" placeholder="http://localhost:8080">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="generateBtn" disabled>Сгенерировать расписание</button>
+      <span class="status-line" id="status" role="status" aria-live="polite"></span>
+    </div>
+
+    <p class="contract-note">
+      Запрос: <code>POST {адрес}/api/schedule/generate</code> · <code>multipart/form-data</code> · поле <code>file</code>.
+      Ответ сервера: <code>{ status, errors[], schedule[] }</code> по контракту API v2.
+    </p>
+  </section>
+
+  <!-- ======================= БЛОК РЕЗУЛЬТАТОВ ======================= -->
+  <section id="results" hidden aria-live="polite">
+
+    <div class="banner" id="resultBanner"></div>
+    <div class="stats" id="stats"></div>
+
+    <div class="card">
+      <div class="tabs" role="tablist" aria-label="Разделы результата">
+        <button type="button" class="tab is-active" role="tab" aria-selected="true" data-tab="groups">По группам</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="teachers">По педагогам</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="errors">
+          Ошибки <span class="tab-count" id="errorsCount">0</span>
+        </button>
+      </div>
+
+      <!-- Вкладка: по группам -->
+      <div class="tab-panel" id="tab-groups" role="tabpanel">
+        <div class="filters">
+          <label class="filter-field">
+            <span class="field-label">Группа</span>
+            <select class="select" id="groupSelect"></select>
+          </label>
+          <label class="filter-field">
+            <span class="field-label">Неделя</span>
+            <select class="select" id="weekSelect"></select>
+          </label>
+          <span class="filter-info" id="groupInfo"></span>
+        </div>
+        <div id="groupSchedule"></div>
+      </div>
+
+      <!-- Вкладка: по педагогам -->
+      <div class="tab-panel" id="tab-teachers" role="tabpanel" hidden>
+        <div class="filters">
+          <label class="filter-field">
+            <span class="field-label">Педагог</span>
+            <select class="select" id="teacherSelect"></select>
+          </label>
+          <label class="filter-field">
+            <span class="field-label">Неделя</span>
+            <select class="select" id="teacherWeekSelect"></select>
+          </label>
+          <span class="filter-info" id="teacherInfo"></span>
+        </div>
+        <div id="teacherSchedule"></div>
+      </div>
+
+      <!-- Вкладка: ошибки -->
+      <div class="tab-panel" id="tab-errors" role="tabpanel" hidden>
+        <div class="error-tools">
+          <div class="chips" id="severityChips" role="group" aria-label="Фильтр по важности">
+            <button type="button" class="chip is-active" data-sev="ALL">Все <span class="count" id="countAll">0</span></button>
+            <button type="button" class="chip" data-sev="ERROR">Ошибки <span class="count" id="countError">0</span></button>
+            <button type="button" class="chip" data-sev="WARNING">Предупреждения <span class="count" id="countWarning">0</span></button>
+            <button type="button" class="chip" data-sev="INFO">Инфо <span class="count" id="countInfo">0</span></button>
+          </div>
+          <div class="search-field">
+            <label class="sr-only" for="errorSearch" hidden>Поиск по сообщениям</label>
+            <input class="text-input" type="search" id="errorSearch" placeholder="Поиск: код, текст, группа, преподаватель…" autocomplete="off">
+          </div>
+        </div>
+        <div id="errorsList"></div>
+        <div class="pager" id="errorsPager" hidden></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="app.js" defer></script>
+</body>
+</html>
