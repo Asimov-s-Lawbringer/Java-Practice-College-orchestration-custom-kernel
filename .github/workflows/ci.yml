@@ -20,7 +20,8 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: maven
+          cache-dependency-path: backend/backend_IDEA/pom.xml
 
       - name: Run tests with Maven
-        working-directory: ./backend
+        working-directory: ./backend/backend_IDEA
         run: mvn -B test
